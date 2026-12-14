@@ -312,6 +312,11 @@ The `frms-coe-startup-lib` library uses environment variables to configure the s
 - `FUNCTION_NAME`: The name of the function or service. Enforced `/`-free at startup (dots are allowed).
 - `PRODUCER_STREAM`: Optional. The default producer stream used by `handleResponse` when no explicit subject is supplied. Services that route every message to a run-time-computed subject can leave this unset.
 - `CONSUMER_STREAM`: The name of the consumer stream.
+- `NATS_AUTHENTICATED`: Enable TLS client authentication for the downstream NATS server.
+- `NATS_CERTIFICATE_AUTHORITY_PATH`: CA certificate file path. Required when `NATS_AUTHENTICATED` is `true`.
+- `NATS_CLIENT_CERT_PATH`: Client certificate file path. Required when `NATS_AUTHENTICATED` is `true`.
+- `NATS_CLIENT_KEY_PATH`: Client private key file path. Required when `NATS_AUTHENTICATED` is `true`.
+
 
 #### Service Channel Variables
 
@@ -326,12 +331,22 @@ The `frms-coe-startup-lib` library uses environment variables to configure the s
 
 #### NATS-Specific Relay Variables
 - `PRODUCER_STREAM`: The destination to relay messages to.
-- `DESTINATION_NATS_AUTHENTICATED`: Enable TLS client authentication for the downstream NATS server (default `false`).
-- `DESTINATION_NATS_CERTIFICATE_AUTHORITY_PATH`: Downstream CA certificate file path.
-- `DESTINATION_NATS_CLIENT_CERT_PATH`: Downstream client certificate file path.
-- `DESTINATION_NATS_CLIENT_KEY_PATH`: Downstream client private key file path.
+- `DESTINATION_NATS_AUTHENTICATED`: Enable TLS client authentication for the downstream NATS server.
+- `DESTINATION_NATS_CERTIFICATE_AUTHORITY_PATH`: Downstream CA certificate file path. Required when `DESTINATION_NATS_AUTHENTICATED` is `true`.
+- `DESTINATION_NATS_CLIENT_CERT_PATH`: Downstream client certificate file path. Required when `DESTINATION_NATS_AUTHENTICATED` is `true`.
+- `DESTINATION_NATS_CLIENT_KEY_PATH`: Downstream client private key file path. Required when `DESTINATION_NATS_AUTHENTICATED` is `true`
 
-The startup connection (`SERVER_URL`) uses `NATS_AUTHENTICATED`, `NATS_CERTIFICATE_AUTHORITY_PATH`, `NATS_CLIENT_CERT_PATH`, and `NATS_CLIENT_KEY_PATH`. The relay connection (`DESTINATION_URL`) uses the independent `DESTINATION_NATS_*` settings above. Either connection can use TLS while the other connects without TLS options, or both can use different certificates. Certificate files are read only when authentication is enabled for that connection.
+### TLS
+
+Set `NATS_AUTHENTICATED=true` for the startup connection (`SERVER_URL`) or `DESTINATION_NATS_AUTHENTICATED=true` for the relay connection (`DESTINATION_URL`) to enable mutual TLS (mTLS). With client certificate verification enabled on the NATS server, mTLS encrypts the connection and authenticates both the client and the server. Each connection is configured independently and requires three files when mTLS is enabled. [NATS TLS documentation](https://docs.nats.io/learn/security/encryption)
+
+| TLS file | Startup variable | Relay variable |
+| --- | --- | --- |
+| CA certificate used by the client to verify the NATS server | `NATS_CERTIFICATE_AUTHORITY_PATH` | `DESTINATION_NATS_CERTIFICATE_AUTHORITY_PATH` |
+| Client certificate signed by a CA the NATS server trusts | `NATS_CLIENT_CERT_PATH` | `DESTINATION_NATS_CLIENT_CERT_PATH` |
+| Private key matching the client certificate | `NATS_CLIENT_KEY_PATH` | `DESTINATION_NATS_CLIENT_KEY_PATH` |
+
+All processors can share the same client certificate and matching private key when they use the same client identity and the NATS servers they connect to trust the issuing CA.
 
 `connectToNats(servers, tlsOpts?)` accepts NATS `TlsOptions` per call. Omitting `tlsOpts` connects without TLS options; the utility does not read global authentication settings.
 
@@ -345,6 +360,12 @@ The startup connection (`SERVER_URL`) uses `NATS_AUTHENTICATED`, `NATS_CERTIFICA
 #### Google Cloud Bucket-Specific Relay Variables
 - `GOOGLE_BUCKET_NAME`: Name of the google bucket you are planning to save to.
 - `GOOGLE_APPLICATION_CREDENTIALS`: Path to the service account key file required to connect to the bucket.
+
+### NATS TLS certificate renewal
+
+Certificate renewal requires a restart of the services that use this library using the updated TLS files. The library reads the CA certificate, client certificate, and private key when it opens a connection. Automatic reconnects reuse those contents, so a reconnect can fail once the old client certificate expires even if the files on disk have been renewed. This applies to both startup and relay NATS connections.
+
+On Kubernetes, trigger a restart of the affected workloads after the TLS Secret is updated and before the old certificate expires. 
 
 ### Configuration Files
 
