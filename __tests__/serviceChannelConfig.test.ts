@@ -11,6 +11,7 @@ export {};
 const BASE_ENV = {
   NODE_ENV: 'test',
   SERVER_URL: '0.0.0.0:4222',
+  NATS_AUTHENTICATED: 'false',
   FUNCTION_NAME: 'test-function',
 };
 

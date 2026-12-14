@@ -21,6 +21,7 @@ const ORIGINAL_ENV = { ...process.env };
 
 process.env.NODE_ENV = 'test';
 process.env.SERVER_URL = '0.0.0.0:4222';
+process.env.NATS_AUTHENTICATED = 'false';
 process.env.FUNCTION_NAME = 'test-function';
 process.env.SERVICE_CHANNEL_PRODUCER = 'svc.forward';
 process.env.SERVICE_CHANNEL_CONSUMER = 'svc.reply';
