@@ -13,7 +13,7 @@ export class NatsRelay implements IRelay {
   async init(loggerService?: ILoggerService): Promise<void> {
     this.logger = getLogger(startupConfig, loggerService);
 
-    this.NatsConn_Producer = await connectToNats(this.config.destinationUrl, getNatsTlsOptions(this.config));
+    this.NatsConn_Producer = await connectToNats(this.config.destinationUrl, getNatsTlsOptions(this.config, 'DESTINATION_NATS'));
     this.logger.log(`[TRS]: Connected to Client NATS: ${JSON.stringify(this.NatsConn_Producer.info, null, 4)}`);
   }
   async relay(data: Uint8Array): Promise<void> {
