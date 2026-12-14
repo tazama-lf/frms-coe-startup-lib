@@ -9,13 +9,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
   eslintConfigPrettier,
-  //Adding Relay Services to ignore since they're deprecated.
-  globalIgnores(['**/coverage/**', '**/lib/**', '**/node_modules/**', '**/__tests__/**', '*.ts', 
-    'src/services/natsRelayService.ts',
-    'src/services/rabbitMQRelayService.ts',
-    'src/services/bigQueryRelayService.ts',
-    'src/services/googleBucketsService.ts',
-    'src/services/restRelayService.ts']),
+  globalIgnores(['**/coverage/**', '**/lib/**', '**/node_modules/**', '**/__tests__/**', '*.ts']),
   {
     files: ['**/*.ts'],
     plugins: {
