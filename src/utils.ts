@@ -20,16 +20,15 @@ const readNatsTlsFile = (path: string, envVar: string): string => {
 
 export const getNatsTlsOptions = (
   config: Pick<IStartupConfig, 'natsAuthenticated' | 'natsCertificateAuthorityPath' | 'natsClientCertPath' | 'natsClientKeyPath'>,
-  envPrefix: 'NATS' | 'DESTINATION_NATS',
 ): TlsOptions | undefined => {
   if (!config.natsAuthenticated) {
     return undefined;
   }
 
   return {
-    ca: readNatsTlsFile(config.natsCertificateAuthorityPath, `${envPrefix}_CERTIFICATE_AUTHORITY_PATH`),
-    cert: readNatsTlsFile(config.natsClientCertPath, `${envPrefix}_CLIENT_CERT_PATH`),
-    key: readNatsTlsFile(config.natsClientKeyPath, `${envPrefix}_CLIENT_KEY_PATH`),
+    ca: readNatsTlsFile(config.natsCertificateAuthorityPath, 'NATS_CERTIFICATE_AUTHORITY_PATH'),
+    cert: readNatsTlsFile(config.natsClientCertPath, 'NATS_CLIENT_CERT_PATH'),
+    key: readNatsTlsFile(config.natsClientKeyPath, 'NATS_CLIENT_KEY_PATH'),
   };
 };
 

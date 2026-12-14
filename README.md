@@ -21,6 +21,8 @@ Key features:
 - **Configuration Management**: Tools for loading and managing service-specific configurations.
 - **Logging**: Integration with custom logging services for consistent log management across services.
 
+Relaying messages to destinations outside Tazama is not part of this library. That is handled by [relay-service](https://github.com/tazama-lf/relay-service) and its transport plugins (NATS, Kafka, RabbitMQ and REST).
+
 ## Installation
 
 The npm package is hosted on GitHub. Make sure you're authenticated with GitHub and have the necessary permissions to access the package (`read:packages`). Create a [`.npmrc`](https://docs.npmjs.com/cli/v9/configuring-npm/npmrc?v=true) file if you currently do not have. Add the following content:
@@ -211,15 +213,6 @@ const added = await service.addConsumers(['pub-rule-123', 'pub-rule-456'], handl
       - `warn(message: string): void`: Logs a warning message.
       - `error(message: string | Error): void`: Logs an error message.
 
-  - **Interface**: IRelayService
-    - **Methods**:
-      - `relay(data: Uint8Array): void'`: Relays a message
-
-  - **Interface**: IRelayConfig
-    - **Properties**:
-      - `destinationType: 'nats' | 'rabbitmq' | 'rest'`: The type of service to relay to.
-      - `destinationUrl: string`: Endpoint to relay messages to
-      - `producerStream: string`: Read from the startup config
 4. **Types**
 
   - **onMessageFunction**
@@ -324,46 +317,23 @@ The `frms-coe-startup-lib` library uses environment variables to configure the s
 - `SERVICE_CHANNEL_CONSUMER`: Optional. The service-channel subject this service subscribes to. Required only when the service-channel subscribe primitive is used without an explicit subject.
 - `SERVICE_CHANNEL_SOURCE_URI_PREFIX`: Optional (default `''`). Deployment-wide `source`-URI prefix concatenated with `FUNCTION_NAME` to compose a CloudEvents `source`.
 
-### Relay Environment Variables
-
-- `DESTINATION_URL`: The downstream server URL.
-- `DESTINATION_TYPE`: The downstream transport (`nats`, `rabbitmq`, or `rest`).
-
-#### NATS-Specific Relay Variables
-- `PRODUCER_STREAM`: The destination to relay messages to.
-- `DESTINATION_NATS_AUTHENTICATED`: Enable TLS client authentication for the downstream NATS server.
-- `DESTINATION_NATS_CERTIFICATE_AUTHORITY_PATH`: Downstream CA certificate file path. Required when `DESTINATION_NATS_AUTHENTICATED` is `true`.
-- `DESTINATION_NATS_CLIENT_CERT_PATH`: Downstream client certificate file path. Required when `DESTINATION_NATS_AUTHENTICATED` is `true`.
-- `DESTINATION_NATS_CLIENT_KEY_PATH`: Downstream client private key file path. Required when `DESTINATION_NATS_AUTHENTICATED` is `true`
-
 ### TLS
 
-Set `NATS_AUTHENTICATED=true` for the startup connection (`SERVER_URL`) or `DESTINATION_NATS_AUTHENTICATED=true` for the relay connection (`DESTINATION_URL`) to enable mutual TLS (mTLS). With client certificate verification enabled on the NATS server, mTLS encrypts the connection and authenticates both the client and the server. Each connection is configured independently and requires three files when mTLS is enabled. [NATS TLS documentation](https://docs.nats.io/learn/security/encryption)
+Set `NATS_AUTHENTICATED=true` to enable mutual TLS (mTLS) on the connection to `SERVER_URL`. With client certificate verification enabled on the NATS server, mTLS encrypts the connection and authenticates both the client and the server. mTLS requires three files. [NATS TLS documentation](https://docs.nats.io/learn/security/encryption)
 
-| TLS file | Startup variable | Relay variable |
-| --- | --- | --- |
-| CA certificate used by the client to verify the NATS server | `NATS_CERTIFICATE_AUTHORITY_PATH` | `DESTINATION_NATS_CERTIFICATE_AUTHORITY_PATH` |
-| Client certificate signed by a CA the NATS server trusts | `NATS_CLIENT_CERT_PATH` | `DESTINATION_NATS_CLIENT_CERT_PATH` |
-| Private key matching the client certificate | `NATS_CLIENT_KEY_PATH` | `DESTINATION_NATS_CLIENT_KEY_PATH` |
+| TLS file | Variable |
+| --- | --- |
+| CA certificate used by the client to verify the NATS server | `NATS_CERTIFICATE_AUTHORITY_PATH` |
+| Client certificate signed by a CA the NATS server trusts | `NATS_CLIENT_CERT_PATH` |
+| Private key matching the client certificate | `NATS_CLIENT_KEY_PATH` |
 
 All processors can share the same client certificate and matching private key when they use the same client identity and the NATS servers they connect to trust the issuing CA.
 
 `connectToNats(servers, tlsOpts?)` accepts NATS `TlsOptions` per call. Omitting `tlsOpts` connects without TLS options; the utility does not read global authentication settings.
 
-#### Rest-Specific Relay Variables
-- `JSON_PAYLOAD`: Convert the message to json before relaying
-- `MAX_SOCKETS`: Max http/https sockets limit
-
-#### RabbitMQ-Specific Relay Variables
-- `QUEUE`: Name of the queue for the RabbitMQ producer
-
-#### Google Cloud Bucket-Specific Relay Variables
-- `GOOGLE_BUCKET_NAME`: Name of the google bucket you are planning to save to.
-- `GOOGLE_APPLICATION_CREDENTIALS`: Path to the service account key file required to connect to the bucket.
-
 ### NATS TLS certificate renewal
 
-Certificate renewal requires a restart of the services that use this library using the updated TLS files. The library reads the CA certificate, client certificate, and private key when it opens a connection. Automatic reconnects reuse those contents, so a reconnect can fail once the old client certificate expires even if the files on disk have been renewed. This applies to both startup and relay NATS connections.
+Certificate renewal requires a restart of the services that use this library using the updated TLS files. The library reads the CA certificate, client certificate, and private key when it opens a connection. Automatic reconnects reuse those contents, so a reconnect can fail once the old client certificate expires even if the files on disk have been renewed.
 
 On Kubernetes, trigger a restart of the affected workloads after the TLS Secret is updated and before the old certificate expires. 
 
