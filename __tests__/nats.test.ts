@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+export {};
+
 // nats is mocked in setup.jest.js.
 //
 // These tests encode the post-hardening contract for issue #276:
@@ -30,6 +32,7 @@ const loadViaEnv = (startupType?: string): IsolatedModules => {
     // only ever fails because of STARTUP_TYPE, never an unrelated missing var.
     process.env.NODE_ENV = 'test';
     process.env.SERVER_URL = '0.0.0.0:4222';
+    process.env.NATS_AUTHENTICATED = 'false';
     process.env.FUNCTION_NAME = 'test-function';
 
     if (startupType === undefined) {

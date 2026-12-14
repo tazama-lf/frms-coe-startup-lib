@@ -1,3 +1,5 @@
+import { connect, type NatsConnection, type TlsOptions } from 'nats';
+import { readFileSync } from 'node:fs';
 import type { ILoggerService, IStartupConfig } from './interfaces';
 
 export const getLogger = (config: IStartupConfig, loggerService?: ILoggerService): ILoggerService | Console => {
@@ -7,3 +9,31 @@ export const getLogger = (config: IStartupConfig, loggerService?: ILoggerService
     return console;
   }
 };
+
+const readNatsTlsFile = (path: string, envVar: string): string => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (cause) {
+    throw new Error(`Unable to read TLS file at path "${path}" configured by ${envVar}`, { cause });
+  }
+};
+
+export const getNatsTlsOptions = (
+  config: Pick<IStartupConfig, 'natsAuthenticated' | 'natsCertificateAuthorityPath' | 'natsClientCertPath' | 'natsClientKeyPath'>,
+): TlsOptions | undefined => {
+  if (!config.natsAuthenticated) {
+    return undefined;
+  }
+
+  return {
+    ca: readNatsTlsFile(config.natsCertificateAuthorityPath, 'NATS_CERTIFICATE_AUTHORITY_PATH'),
+    cert: readNatsTlsFile(config.natsClientCertPath, 'NATS_CLIENT_CERT_PATH'),
+    key: readNatsTlsFile(config.natsClientKeyPath, 'NATS_CLIENT_KEY_PATH'),
+  };
+};
+
+export const connectToNats = async (servers: string, tlsOpts?: TlsOptions): Promise<NatsConnection> =>
+  await connect({
+    servers: [servers],
+    ...(tlsOpts ? { tls: tlsOpts } : {}),
+  });

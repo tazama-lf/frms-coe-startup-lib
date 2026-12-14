@@ -15,6 +15,7 @@ jest.mock('nats', () => require('./helpers/fakeNats').makeFakeNats());
 // iStartupConfig reads these at module load when natsService is imported.
 process.env.NODE_ENV = 'test';
 process.env.SERVER_URL = '0.0.0.0:4222';
+process.env.NATS_AUTHENTICATED = 'false';
 process.env.FUNCTION_NAME = 'test-function';
 
 import * as nats from 'nats';
