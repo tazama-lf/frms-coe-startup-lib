@@ -15,7 +15,7 @@ afterEach(() => {
 describe.each(['initProducer', 'initServiceChannelProducer'] as const)('%s', (initMethod) => {
   it.each([true, false])('connects exactly once with NATS_AUTHENTICATED=%s', async (authenticated) => {
     const caPath = join(__dirname, 'helpers', 'fake-ca.crt');
-    const certPath = join(__dirname, 'fake-cert.crt');
+    const certPath = join(__dirname, 'helpers', 'fake-cert.crt');
     const keyPath = join(__dirname, 'helpers', 'fake-client.key');
 
     process.env = {
