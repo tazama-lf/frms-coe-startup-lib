@@ -60,6 +60,45 @@ describe.each(['initProducer', 'initServiceChannelProducer'] as const)('%s', (in
       await service.NatsConn?.drain();
     }
   });
+
+  it.each(['NATS_CERTIFICATE_AUTHORITY_PATH', 'NATS_CLIENT_CERT_PATH', 'NATS_CLIENT_KEY_PATH'])(
+    'reports an unreadable TLS file by %s',
+    async (envVar) => {
+      const missingPath = join(__dirname, 'helpers', 'missing-file');
+      process.env = {
+        ...ORIGINAL_ENV,
+        // getLogger only uses the injected logger outside dev and test.
+        NODE_ENV: 'production',
+        SERVER_URL: 'fake-nats:4222',
+        FUNCTION_NAME: 'test-function',
+        NATS_AUTHENTICATED: 'true',
+        NATS_CERTIFICATE_AUTHORITY_PATH: join(__dirname, 'helpers', 'fake-ca.crt'),
+        NATS_CLIENT_CERT_PATH: join(__dirname, 'helpers', 'fake-cert.crt'),
+        NATS_CLIENT_KEY_PATH: join(__dirname, 'helpers', 'fake-client.key'),
+        [envVar]: missingPath,
+      };
+
+      let service!: import('../src/services/natsService').NatsService;
+      let nats!: typeof import('nats') & { __reset: () => void };
+      jest.isolateModules(() => {
+        nats = require('nats');
+        nats.__reset();
+        const { NatsService } = require('../src/services/natsService');
+        service = new NatsService();
+      });
+
+      const logger: ILoggerService = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+      const message = `Unable to read TLS file at path "${missingPath}" configured by ${envVar}`;
+
+      if (initMethod === 'initProducer') {
+        await expect(service.initProducer(logger)).rejects.toThrow(message);
+      } else {
+        await expect(service.initServiceChannelProducer(logger)).resolves.toBe(false);
+      }
+      expect(logger.log).toHaveBeenCalledWith(expect.stringContaining(message));
+      expect(nats.connect).not.toHaveBeenCalled();
+    },
+  );
 });
 
 // Exercise both connections together so TLS cannot leak between upstream and downstream.
