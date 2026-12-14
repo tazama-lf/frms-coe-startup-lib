@@ -43,16 +43,16 @@ export interface IStartupConfig {
    */
   serverUrl: string;
 
-  /** Whether NATS authentication is enabled (`NATS_AUTHENTICATED`). Defaults to false. */
+  /** Whether NATS connections use mutual TLS (NATS_AUTHENTICATED). Required: must be true or false. */
   natsAuthenticated: boolean;
 
-  /** NATS certificate authority file path (`NATS_CERTIFICATE_AUTHORITY_PATH`). Defaults to ''. */
+  /** NATS certificate authority file path (`NATS_CERTIFICATE_AUTHORITY_PATH`). Required when NATS_AUTHENTICATED is true. */
   natsCertificateAuthorityPath: string;
 
-  /** NATS client private key file path (`NATS_CLIENT_KEY_PATH`). Defaults to ''. */
+  /** NATS client private key file path (`NATS_CLIENT_KEY_PATH`). Required when NATS_AUTHENTICATED is true. */
   natsClientKeyPath: string;
 
-  /** NATS client certificate file path (`NATS_CLIENT_CERT_PATH`). Defaults to ''. */
+  /** NATS client certificate file path (`NATS_CLIENT_CERT_PATH`). Required when NATS_AUTHENTICATED is true. */
   natsClientCertPath: string;
 
   /**
@@ -108,15 +108,18 @@ export interface IStartupConfig {
   serviceChannelSourceUriPrefix: string;
 }
 
+const natsAuthenticated = validateEnvVar('NATS_AUTHENTICATED', 'boolean') === true;
+
 export const startupConfig: IStartupConfig = {
   // STARTUP_TYPE is no longer read: the library only supports the NATS transport.
   startupType: 'nats',
   env: validateEnvVar('NODE_ENV', 'string').toString(),
   serverUrl: validateEnvVar('SERVER_URL', 'string').toString(),
-  natsAuthenticated: validateEnvVar('NATS_AUTHENTICATED', 'boolean', true) === true,
-  natsCertificateAuthorityPath: validateEnvVar('NATS_CERTIFICATE_AUTHORITY_PATH', 'string', true).toString(),
-  natsClientKeyPath: validateEnvVar('NATS_CLIENT_KEY_PATH', 'string', true).toString(),
-  natsClientCertPath: validateEnvVar('NATS_CLIENT_CERT_PATH', 'string', true).toString(),
+  // Consumers now need to define this variable. Should be explicity defined
+  natsAuthenticated,
+  natsCertificateAuthorityPath: validateEnvVar('NATS_CERTIFICATE_AUTHORITY_PATH', 'string', !natsAuthenticated).toString(),
+  natsClientKeyPath: validateEnvVar('NATS_CLIENT_KEY_PATH', 'string', !natsAuthenticated).toString(),
+  natsClientCertPath: validateEnvVar('NATS_CLIENT_CERT_PATH', 'string', !natsAuthenticated).toString(),
   functionName: validateFunctionName(),
   producerStreamName: validateEnvVar('PRODUCER_STREAM', 'string', true).toString(),
   consumerStreamName: validateEnvVar('CONSUMER_STREAM', 'string', true).toString(),
